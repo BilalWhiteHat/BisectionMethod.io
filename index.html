@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bisection Method Solver</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/10.6.4/math.min.js"></script>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div class="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
+        <h1 class="text-2xl font-bold mb-4 text-center">Bisection Method Solver</h1>
+        <p class="text-center mb-4">Enter equation (must equal 0, e.g., x^3 - x - 2)</p>
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Equation (f(x) = 0):</label>
+                <input id="equation" type="text" value="x^3 - x - 2" class="mt-1 block w-full p-2 border border-gray-300 rounded-md" placeholder="e.g., x^3 - x - 2">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Left Endpoint (a):</label>
+                <input id="inputA" type="number" step="any" value="1" class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Right Endpoint (b):</label>
+                <input id="inputB" type="number" step="any" value="2" class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Tolerance:</label>
+                <input id="tolerance" type="number" step="any" value="0.000001" class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Max Iterations:</label>
+                <input id="maxIterations" type="number" value="100" class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+            </div>
+            <button onclick="runBisection()" class="w-full bg-blue-500 text-white p-2 rounded-md hover:bg-blue-600">Find Root</button>
+        </div>
+        <div id="output" class="mt-4 p-4 bg-gray-50 border border-gray-200 rounded-md text-sm"></div>
+		<footer class="bg-white rounded-lg shadow-sm m-4 dark:bg-gray-800">
+			<div class="w-full mx-auto max-w-screen-xl p-4 md:flex md:items-center md:justify-between">
+				<ul class="flex flex-wrap items-center mt-3 text-sm font-medium text-gray-500 dark:text-gray-400 sm:mt-0">
+					<li>
+						<a href="https://www.github.com/BilalWhiteHat" target="_blank" class="hover:underline me-4 md:me-6">M. Bilal Khan CS-8th-B-063</a>
+					</li>
+				</ul>
+			</div>
+		</footer>
+    </div>
+	
+    <script>
+        // Bisection method solver
+        function bisection(a, b, tolerance, maxIterations, equation) {
+            let output = [`Starting bisection method on interval [${a}, ${b}] for f(x) = ${equation}`];
+
+            // Function to evaluate the user-defined equation
+            function f(x) {
+                try {
+                    return math.evaluate(equation, { x: x });
+                } catch (e) {
+                    output.push(`Error: Invalid equation. Ensure it is a valid expression (e.g., x^3 - x - 2).`);
+                    return null;
+                }
+            }
+
+            // Check if f(a) and f(b) have opposite signs
+            const fa = f(a);
+            const fb = f(b);
+            if (fa === null || fb === null) {
+                return { root: null, log: output };
+            }
+            if (fa * fb >= 0) {
+                output.push("Error: f(a) and f(b) must have opposite signs.");
+                return { root: null, log: output };
+            }
+
+            let c;
+            let iterations = 0;
+
+            // Iterate until convergence or max iterations reached
+            while (iterations < maxIterations) {
+                c = (a + b) / 2;
+                const fc = f(c);
+                if (fc === null) {
+                    return { root: null, log: output };
+                }
+                output.push(`Iteration ${iterations + 1}: c = ${c.toFixed(6)}, f(c) = ${fc.toFixed(6)}, Interval = [${a.toFixed(6)}, ${b.toFixed(6)}]`);
+
+                // Check convergence
+                if (Math.abs(b - a) < tolerance || Math.abs(fc) < tolerance) {
+                    output.push(`Root found at x = ${c.toFixed(6)} after ${iterations + 1} iterations.`);
+                    return { root: c, log: output };
+                }
+
+                // Update interval
+                if (fa * fc < 0) {
+                    b = c;
+                } else {
+                    a = c;
+                }
+                iterations++;
+            }
+
+            output.push(`Max iterations reached. Approximate root: ${c.toFixed(6)}`);
+            return { root: c, log: output };
+        }
+
+        function runBisection() {
+            const outputDiv = document.getElementById('output');
+            outputDiv.innerHTML = "Solving... Please wait";
+
+            setTimeout(() => {
+                const equation = document.getElementById('equation').value.trim();
+                const a = parseFloat(document.getElementById('inputA').value);
+                const b = parseFloat(document.getElementById('inputB').value);
+                const tolerance = parseFloat(document.getElementById('tolerance').value);
+                const maxIterations = parseInt(document.getElementById('maxIterations').value);
+
+                if (!equation) {
+                    outputDiv.innerHTML = "Error: Please enter an equation.";
+                    return;
+                }
+                if (isNaN(a) || isNaN(b)) {
+                    outputDiv.innerHTML = "Error: Please enter valid numbers for a and b.";
+                    return;
+                }
+                if (isNaN(tolerance) || tolerance <= 0) {
+                    outputDiv.innerHTML = "Error: Tolerance must be a positive number.";
+                    return;
+                }
+                if (isNaN(maxIterations) || maxIterations <= 0) {
+                    outputDiv.innerHTML = "Error: Max iterations must be a positive integer.";
+                    return;
+                }
+
+                const result = bisection(a, b, tolerance, maxIterations, equation);
+                outputDiv.innerHTML = result.log.join('<br>');
+            }, 500);
+        }
+    </script>
+</body>
+</html>
